@@ -1,0 +1,13 @@
+pipeline:
+  default_retries: 2
+  retry_delay_minutes: 5
+  email_on_failure: true
+  
+bigquery:
+  write_disposition: "WRITE_APPEND"
+  create_disposition: "CREATE_IF_NEEDED"
+  source_format: "NEWLINE_DELIMITED_JSON"
+  
+gcs:
+  cleanup_after_load: true
+  file_format: "json"

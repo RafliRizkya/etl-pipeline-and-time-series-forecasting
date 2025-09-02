@@ -1,0 +1,66 @@
+tables:
+  rental_report:
+    extract_type: "full"
+    transform: "standard"
+    destination_table: "your-destination-table"
+    project_id: "your-project-id"  # Replace with your actual GCP project ID
+    dataset: "your-dataset"   # Replace with your actual BigQuery dataset
+    conn_id: "your conn id"         # PostgreSQL connection ID
+    order_by: "rd.rental_date DESC"
+    custom_query: |
+      WITH rental_details AS (
+          SELECT
+              r.rental_id,
+              r.rental_date,
+              r.return_date,
+              c.customer_id,
+              CONCAT_WS(' ', c.first_name, c.last_name) AS customer_name,
+              c.email,
+              f.film_id,
+              f.title AS film_title,
+              s.store_id,
+              s.manager_staff_id
+          FROM rental r
+          JOIN customer c ON r.customer_id = c.customer_id
+          JOIN inventory i ON r.inventory_id = i.inventory_id
+          JOIN film f ON i.film_id = f.film_id
+          JOIN store s ON i.store_id = s.store_id
+      ),
+      payment_details AS (
+          SELECT
+              p.payment_id,
+              p.customer_id,
+              p.rental_id,
+              p.amount,
+              p.payment_date
+          FROM payment p
+      )
+      SELECT
+          rd.customer_id,
+          rd.customer_name,
+          rd.email,
+          rd.film_title,
+          rd.rental_date,
+          rd.return_date,
+          ROUND(EXTRACT(EPOCH FROM (rd.return_date - rd.rental_date)) / 3600, 2) AS duration,
+          rd.store_id,
+          COALESCE(SUM(pd.amount),0) AS total_payment
+      FROM rental_details rd
+      LEFT JOIN payment_details pd
+          ON rd.rental_id = pd.rental_id
+      GROUP BY
+          rd.customer_id,
+          rd.customer_name,
+          rd.email,
+          rd.film_title,
+          rd.rental_date,
+          rd.return_date,
+          rd.store_id
+      ORDER BY
+          rd.customer_name ASC,
+          rd.rental_date DESC;
+
+extract_templates:
+  full: |
+    SELECT * FROM {table}
+    ORDER BY {order_by}

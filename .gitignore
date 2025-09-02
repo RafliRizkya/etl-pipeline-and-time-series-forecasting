@@ -1,0 +1,9 @@
+.env
+*.env
+
+
+logs/
+*.logs
+**/logs/
+
+docker-compose.yml
